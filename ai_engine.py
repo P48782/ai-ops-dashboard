@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 
 import pandas as pd
+import streamlit as st
 from anthropic import Anthropic, APIError
 
 # Pick the model via env var so it's easy to swap without touching code.
@@ -35,13 +36,19 @@ Rules:
 """
 
 
+def get_api_key() -> str | None:
+    """Key typed by this visitor, else one set by the app owner.
+
+    A typed key lives in this browser session only. It is never written to
+    os.environ, because that is shared by everyone using the deployed app.
+    """
+    return st.session_state.get("visitor_api_key") or os.environ.get("ANTHROPIC_API_KEY")
+
+
 def _client() -> Anthropic:
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
+    api_key = get_api_key()
     if not api_key:
-        raise RuntimeError(
-            "ANTHROPIC_API_KEY is not set. Add it to your environment or a "
-            ".env file before requesting AI insights."
-        )
+        raise RuntimeError("Add a Claude API key to use the AI analyst.")
     return Anthropic(api_key=api_key)
 
 
@@ -55,7 +62,7 @@ def _call_claude(user_prompt: str, max_tokens: int = 800) -> str:
             messages=[{"role": "user", "content": user_prompt}],
         )
     except APIError as e:
-        return f"⚠️ Claude API error: {e}"
+        raise RuntimeError(f"Claude API error: {e}") from e
 
     text_parts = [block.text for block in message.content if block.type == "text"]
     return "\n".join(text_parts).strip()
@@ -94,10 +101,12 @@ def generate_channel_insights(channel_df: pd.DataFrame) -> str:
     prompt = f"""Channel-level performance summary for the selected window (CSV):
 {_df_to_compact_csv(channel_df)}
 
-Columns: sessions, spend, conversions, revenue, csat_score, conv_rate_pct,
-roas (revenue/spend), cac (spend/conversions).
+Funnel order: impressions, sessions (visits), leads, conversions.
+roas is revenue/spend and cac is spend/conversions; both are blank for
+channels with no ad spend.
 
-Identify: the best and worst performing channels by ROAS, any channel where
+Identify: where each channel loses people in the funnel, the best and worst
+performing channels by ROAS, any channel where
 spend looks misallocated relative to conversion efficiency, and a concrete
 budget-shift recommendation."""
     return _call_claude(prompt)

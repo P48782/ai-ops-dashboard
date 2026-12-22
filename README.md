@@ -1,40 +1,39 @@
 # AI-Augmented Operations Dashboard
 
-A live Streamlit dashboard for marketing & operations metrics that uses the
-Anthropic Claude API to turn raw KPIs into narrative insights: daily
-briefings, channel-performance analysis, anomaly detection, and shareable
-report drafts — generated on demand from whatever data is currently on
-screen.
+A live full-funnel marketing dashboard: impressions, visits, leads,
+conversions and revenue by channel. It turns the numbers into plain-English
+takeaways, and an optional AI analyst (Anthropic Claude API) writes briefings
+and reports from whatever is on screen.
+
+**Live demo:** https://priyanka-ai-ops.streamlit.app
+
+**All data is synthetic.** Impressions and leads are simulated from sessions
+using assumed click-through and lead rates (see `extend_funnel_data.py`).
 
 **Stack:** Python · Streamlit · Pandas · Plotly · Anthropic Claude API
 
-## Features
+## What it shows
 
-- **Live KPI dashboard** — sessions, spend, conversions, revenue, support
-  backlog, and CSAT, with period-over-period deltas and channel breakdowns.
-- **AI daily briefing** — Claude summarizes what's working, what's at risk,
-  and what to do about it.
-- **Channel insights** — Claude compares ROAS/CAC/conversion efficiency
-  across channels and flags reallocation opportunities.
-- **Anomaly scan** — Claude reviews the daily time series for spikes, dips,
-  and backlog build-ups worth a human's attention.
-- **Full report drafting** — a structured, stakeholder-ready report
-  (Executive Summary / Highlights / Risks / Recommended Actions),
-  downloadable as Markdown.
-- **Ask the data** — free-form Q&A grounded in the currently filtered data.
+- **Funnel:** revenue, spend, return on ad spend, cost per conversion, the
+  conversion rate between stages, and which channels carry each stage.
+- **Channels:** paid channel efficiency and a full table, with CSV download.
+- **Trends:** any metric by day with a 7-day average.
+- **Customer health:** open support tickets and satisfaction.
+- **AI analyst:** briefings, channel comparison, unusual days, full report, or
+  your own question. Needs an API key; the rest works without one.
+
+ROAS and cost per conversion count paid channels only, so free channels do not
+make the advertising look better than it is.
 
 ## Project structure
 
 ```
-ai_ops_dashboard/
-├── app.py                       # Streamlit app (UI, filters, tabs)
-├── ai_engine.py                 # Claude API calls + prompt templates
-├── data_utils.py                # Data loading, filtering, aggregation
-├── sample_data/
-│   └── ops_marketing_data.csv   # Synthetic sample dataset (90 days × 5 channels)
-├── requirements.txt
-├── .env.example
-└── README.md
+app.py                    # Streamlit app (filters, charts, tabs)
+data_utils.py             # Loading, aggregation, rule-based takeaways
+ai_engine.py              # Claude API calls and prompts
+ops_marketing_data.csv    # Synthetic data (90 days, 5 channels)
+extend_funnel_data.py     # How impressions and leads were simulated
+.streamlit/config.toml    # Theme
 ```
 
 ## Setup
@@ -47,9 +46,9 @@ ai_ops_dashboard/
 
 2. **Set your Anthropic API key.** Either:
 
-   - Copy `.env.example` to `.env` and fill in `ANTHROPIC_API_KEY`, or
-   - Paste the key into the "🔑 Claude API key" box in the app sidebar at
-     runtime (session-only, not persisted).
+   - Copy `env.example` to `.env` and fill in `ANTHROPIC_API_KEY`, or
+   - Paste the key into the AI analyst tab. It stays in your browser session
+     and is not shared with other visitors.
 
    Get a key from the [Anthropic Console](https://console.anthropic.com).
 
@@ -63,7 +62,7 @@ ai_ops_dashboard/
 
 ## Using your own data
 
-Swap out `sample_data/ops_marketing_data.csv` or point `data_utils.load_data()`
+Swap out `ops_marketing_data.csv` or point `data_utils.load_data()`
 at a different source (a warehouse query, an internal API, a Google Sheet).
 Everything downstream expects a DataFrame with these columns:
 
@@ -71,7 +70,9 @@ Everything downstream expects a DataFrame with these columns:
 |----------------------------|---------------------------------------|
 | `date`                    | ISO date, one row per (date, channel) |
 | `channel`                 | marketing/traffic channel name        |
-| `sessions`                | site/app sessions                     |
+| `impressions`             | times the channel was seen            |
+| `sessions`                | site/app sessions (visits)            |
+| `leads`                   | visitors who left their details       |
 | `spend`                   | marketing spend for that channel/day  |
 | `conversions`             | conversions attributed to the channel |
 | `revenue`                 | revenue attributed to the channel     |

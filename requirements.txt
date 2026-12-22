@@ -1,5 +1,5 @@
-streamlit>=1.38
+streamlit==1.69.0
 pandas>=2.2
-plotly>=5.22
+plotly==7.2.0
 anthropic>=0.40
 python-dotenv>=1.0
